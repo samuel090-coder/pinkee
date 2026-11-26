@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import weeklyRecapBanner from '@/assets/weekly-recap-banner.png.asset.json';
 
 interface DigestContent {
   headline: string;
@@ -13,7 +14,7 @@ interface DigestContent {
   recommendations: { id: string; title: string; thumbnail_url: string | null; category: string | null }[];
 }
 
-export function WeeklyDigestCard() {
+export function WeeklyDigestCard({ banner = false, onVisibilityChange }: { banner?: boolean; onVisibilityChange?: (visible: boolean) => void }) {
   const { user } = useAuth();
   const [digest, setDigest] = useState<{ id: string; content: DigestContent; week_key: string; opened_at: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -26,6 +27,10 @@ export function WeeklyDigestCard() {
       setHidden(!!(data as any)?.hide_weekly_digest);
     })();
   }, [user?.id]);
+
+  useEffect(() => {
+    if (hidden !== null) onVisibilityChange?.(!hidden);
+  }, [hidden, onVisibilityChange]);
 
   const hide = async () => {
     if (!user) return;
@@ -59,16 +64,22 @@ export function WeeklyDigestCard() {
 
   if (!digest) {
     return (
-      <Card className="p-4 bg-gradient-to-br from-purple-500/10 to-pink-500/10 border-purple-500/20">
-        <div className="flex items-center justify-between">
+      <Card className={banner ? 'relative isolate min-h-[184px] overflow-hidden border-primary/30 bg-transparent' : 'border-purple-500/20 bg-gradient-to-br from-purple-500/10 to-pink-500/10 p-4'}>
+        {banner && (
+          <>
+            <img src={weeklyRecapBanner.url} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/15" />
+          </>
+        )}
+        <div className={`relative z-10 flex min-h-[184px] items-center justify-between gap-3 ${banner ? 'p-4 sm:gap-6 sm:p-6' : ''}`}>
           <div className="flex items-center gap-3">
-            <Sparkles className="w-8 h-8 text-purple-500" />
+            <Sparkles className="h-8 w-8 shrink-0 text-primary" />
             <div>
-              <p className="font-medium">Your weekly recap</p>
+              <p className="font-display font-semibold">Your weekly recap</p>
               <p className="text-xs text-muted-foreground">AI-generated highlights & picks</p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <Button size="sm" onClick={generate} disabled={loading}>{loading ? 'Generating…' : 'Generate'}</Button>
             <Button size="icon" variant="ghost" onClick={hide} title="Hide (manage in Settings)"><X className="w-4 h-4" /></Button>
           </div>
@@ -79,11 +90,18 @@ export function WeeklyDigestCard() {
 
   const c = digest.content;
   return (
-    <Card className="overflow-hidden bg-gradient-to-br from-purple-500/10 via-pink-500/10 to-orange-500/10 border-purple-500/20" onClick={markOpened}>
-      <div className="p-4 space-y-4">
-        <div className="flex items-start justify-between">
+    <Card className={banner ? 'relative isolate overflow-hidden border-primary/30 bg-card' : 'overflow-hidden border-purple-500/20 bg-gradient-to-br from-purple-500/10 via-pink-500/10 to-orange-500/10'} onClick={markOpened}>
+      {banner && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden">
+          <img src={weeklyRecapBanner.url} alt="" className="h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
+        </div>
+      )}
+      <div className={`relative z-10 space-y-4 ${banner ? 'p-4' : 'p-4'}`}>
+        <div className={`flex items-start justify-between ${banner ? 'min-h-[132px]' : ''}`}>
           <div>
-            <p className="text-xs text-purple-400 font-medium uppercase tracking-wider flex items-center gap-1"><Sparkles className="w-3 h-3" /> Your week</p>
+            <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-primary"><Sparkles className="h-3 w-3" /> Your week</p>
             <h3 className="text-xl font-bold mt-1">{c.headline}</h3>
           </div>
           <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); hide(); }} title="Hide"><X className="w-4 h-4" /></Button>

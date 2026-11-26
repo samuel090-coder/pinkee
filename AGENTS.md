@@ -1,0 +1,1 @@
+- Keep dashboard feature-banner interaction in a presentation-only carousel that wraps existing feature widgets, so each widget continues to own its existing data and actions.
