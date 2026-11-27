@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ export const FEATURE_BANNER_AUTO_ADVANCE_MS = 120_000;
 export interface DashboardFeatureSlide {
   id: string;
   label: string;
-  content: React.ReactNode;
+  content: ReactNode;
 }
 
 interface DashboardFeatureCarouselProps {
@@ -29,8 +30,9 @@ export function DashboardFeatureCarousel({ slides }: DashboardFeatureCarouselPro
   const activeSlide = slides[activeIndex];
 
   useEffect(() => {
-    if (slides.length > 0 && !slides.some((slide) => slide.id === activeId)) {
-      setActiveId(slides[0].id);
+    const currentSlides = slidesRef.current;
+    if (currentSlides.length > 0 && !currentSlides.some((slide) => slide.id === activeId)) {
+      setActiveId(currentSlides[0].id);
     }
   }, [activeId, slideIds]);
 
@@ -47,7 +49,7 @@ export function DashboardFeatureCarousel({ slides }: DashboardFeatureCarouselPro
   }, []);
 
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (slidesRef.current.length < 2) return;
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') moveBy(1);
@@ -56,12 +58,12 @@ export function DashboardFeatureCarousel({ slides }: DashboardFeatureCarouselPro
     return () => window.clearInterval(interval);
   }, [moveBy, slideIds]);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     pointerStart.current = { x: event.clientX, y: event.clientY };
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const start = pointerStart.current;
     pointerStart.current = null;
     if (!start) return;
@@ -74,10 +76,10 @@ export function DashboardFeatureCarousel({ slides }: DashboardFeatureCarouselPro
     moveBy(deltaX < 0 ? 1 : -1);
     window.setTimeout(() => {
       ignoreNextClick.current = false;
-    }, 0);
+    }, 100);
   };
 
-  const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleClickCapture = (event: MouseEvent<HTMLDivElement>) => {
     if (!ignoreNextClick.current) return;
     event.preventDefault();
     event.stopPropagation();

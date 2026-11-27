@@ -1,27 +1,56 @@
 import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, Play, Sparkles, TrendingUp, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { DashboardShortCard } from '@/components/dashboard/DashboardShortCard';
 import { LongVideoCard } from '@/components/dashboard/LongVideoCard';
+import { DashboardFeatureCarousel, type DashboardFeatureSlide } from '@/components/dashboard/DashboardFeatureCarousel';
 import { CategoryChips } from '@/components/dashboard/CategoryChips';
 import { FeedSkeleton, LongVideoCardSkeleton, ShortCardSkeleton } from '@/components/dashboard/VideoCardSkeleton';
 import { useVideo } from '@/contexts/VideoContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useContentAlgorithm } from '@/hooks/useContentAlgorithm';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DailyCheckinWidget } from '@/components/rewards/DailyCheckinWidget';
 import { WeeklyDigestCard } from '@/components/digest/WeeklyDigestCard';
-import { Users } from 'lucide-react';
+import watchPartyBanner from '@/assets/watch-party-banner.png.asset.json';
 
 const VIDEOS_PER_PAGE = 9;
+
+function WatchPartiesBanner() {
+  return (
+    <Card className="relative isolate min-h-[184px] overflow-hidden border-primary/30 bg-transparent">
+      <img src={watchPartyBanner.url} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/15" />
+      <div className="relative z-10 flex min-h-[184px] items-center justify-between gap-3 p-4 sm:gap-6 sm:p-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-background/60 text-primary sm:h-14 sm:w-14">
+            <Users className="h-5 w-5 sm:h-6 sm:w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase text-primary sm:text-xs">Watch together</p>
+            <h2 className="font-display text-lg font-bold leading-tight text-foreground sm:text-2xl">Watch Parties</h2>
+            <p className="mt-1 max-w-[24rem] text-xs text-foreground/75 sm:text-sm">Watch together, chat live, and react with friends.</p>
+          </div>
+        </div>
+        <Button asChild className="shrink-0 px-3 sm:px-5">
+          <Link to="/watch-parties">
+            Explore <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      </div>
+    </Card>
+  );
+}
 
 const Index = () => {
   const { videos, loading, analytics } = useVideo();
   const { user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [displayCount, setDisplayCount] = useState(VIDEOS_PER_PAGE);
+  const [weeklyRecapVisible, setWeeklyRecapVisible] = useState(true);
 
   const { longs: allLongs, shorts } = useContentAlgorithm(videos, selectedCategory);
 
@@ -33,6 +62,18 @@ const Index = () => {
   const loadMore = useCallback(() => {
     setDisplayCount((prev) => prev + VIDEOS_PER_PAGE);
   }, []);
+
+  const featureBannerSlides: DashboardFeatureSlide[] = [
+    { id: 'daily-streak', label: 'Daily streak', content: <DailyCheckinWidget banner /> },
+    { id: 'watch-parties', label: 'Watch Parties', content: <WatchPartiesBanner /> },
+    ...(weeklyRecapVisible
+      ? [{
+          id: 'weekly-recap',
+          label: 'Weekly recap',
+          content: <WeeklyDigestCard banner onVisibilityChange={setWeeklyRecapVisible} />,
+        }]
+      : []),
+  ];
 
   return (
     <MainLayout>
@@ -97,21 +138,7 @@ const Index = () => {
       {/* Retention widgets — logged in only */}
       {user && (
         <section className="container mx-auto px-3 pt-3 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <DailyCheckinWidget />
-            <Link to="/watch-parties" className="block">
-              <div className="h-full rounded-lg border p-4 bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border-blue-500/20 flex items-center gap-3 hover:ring-2 hover:ring-primary transition">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shrink-0">
-                  <Users className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="font-bold text-lg leading-tight">Watch Parties</p>
-                  <p className="text-xs text-muted-foreground">Watch together, chat live, react with emojis →</p>
-                </div>
-              </div>
-            </Link>
-          </div>
-          <WeeklyDigestCard />
+          <DashboardFeatureCarousel slides={featureBannerSlides} />
         </section>
       )}
 
